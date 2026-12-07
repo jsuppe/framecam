@@ -62,15 +62,21 @@ the app closed.
 ## Building
 
 ```
-cmake -S . -B build          # expects ../framelink, or -DFRAMELINK_DIR=<path>
+cmake -S . -B build -DFRAMELINK_DIR=<checkout>   # default: ../framelink
 cmake --build build --config Release
 ```
 
-framecam is not pinned to a framelink revision. Build it against the revision the
-renderer feeding it uses: framelink refuses a peer with a different `FL_VERSION`.
-For vkrender that is the pin in vkrender's `.github/workflows/build.yml`
-(currently `c6d7db7`, `FL_VERSION` 6). vkrender also builds framecam itself when a
-framecam checkout sits beside it, which is how its appliance installer gets it.
+framecam is pinned to one framelink revision:
+[`cmake/framelink-revision.txt`](cmake/framelink-revision.txt), currently
+framelink `v1.0.0` (`edd46154`, `FL_VERSION` 6). Configure fails if the checkout
+at `FRAMELINK_DIR` is at any other revision, has local edits to the framelink
+implementation, or declares another protocol version. framelink also refuses a
+peer with a different `FL_VERSION` at runtime; the pin makes that a build error.
+
+vkrender builds framecam itself when a framecam checkout sits beside it, which
+is how its appliance installer gets it. vkrender pins framelink in its own
+`cmake/framelink-revision.txt`; framecam checks that vkrender's checkout is at
+framecam's pin too, so the two must move together.
 
 ## Names you must not change casually
 

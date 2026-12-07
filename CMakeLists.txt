@@ -15,18 +15,29 @@ include(FetchContent)
 
 # --- framelink ----------------------------------------------------------------
 # The camera OWNS a framelink channel; producers attach and render into the
-# buffers it hands out. Sibling checkout by default.
+# buffers it hands out. Sibling checkout by default, pinned to the revision in
+# cmake/framelink-revision.txt (cmake/FrameLinkPin.cmake enforces it).
 # A parent project may already have added framelink (vkrender composes both),
 # so only add it if nobody has. Adding the same source directory twice is a
-# hard CMake error, which is what building framecam inside vkrender hit.
-if(NOT TARGET framelink)
+# hard CMake error, which is what building framecam inside vkrender hit. The
+# parent's checkout must still be framecam's pinned revision.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/FrameLinkPin.cmake")
+if(TARGET framelink)
+    if(NOT FRAMELINK_DIR OR NOT EXISTS "${FRAMELINK_DIR}/include/framelink.h")
+        message(FATAL_ERROR
+            "framecam: the parent project added framelink but did not set "
+            "FRAMELINK_DIR, so framecam cannot check its FrameLink pin.")
+    endif()
+    framecam_check_framelink("${FRAMELINK_DIR}")
+else()
     set(FRAMELINK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../framelink" CACHE PATH
-        "Path to the framelink checkout")
+        "Path to the pinned framelink checkout (see cmake/framelink-revision.txt)")
     if(NOT EXISTS "${FRAMELINK_DIR}/CMakeLists.txt")
         message(FATAL_ERROR
-            "framelink not found at '${FRAMELINK_DIR}'. Clone it beside framecam "
-            "or pass -DFRAMELINK_DIR=<path>.")
+            "framelink not found at '${FRAMELINK_DIR}'. Check out the revision in "
+            "cmake/framelink-revision.txt and pass -DFRAMELINK_DIR=<checkout>.")
     endif()
+    framecam_check_framelink("${FRAMELINK_DIR}")
     set(FRAMELINK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     add_subdirectory("${FRAMELINK_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/framelink")
     # Co-locate framelink.dll beside framecam.exe. Without this the DLL lands
